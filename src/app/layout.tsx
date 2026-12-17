@@ -1,12 +1,13 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Fraunces } from "next/font/google";
+import localFont from "next/font/local";
 import "./globals.css";
 import { AuthProvider } from "@/components/AuthProvider";
 import { AppShell } from "@/components/AppShell";
 import { ServiceWorker } from "@/components/ServiceWorker";
 
-const sans = Inter({ subsets: ["latin"], variable: "--font-sans", display: "swap" });
-const display = Fraunces({ subsets: ["latin"], variable: "--font-display", display: "swap", weight: ["400", "500", "600"] });
+// Fonts are bundled with the app (no build-time download, works offline as a PWA)
+const sans = localFont({ src: "./fonts/inter-var.woff2", variable: "--font-sans", display: "swap", weight: "100 900" });
+const display = localFont({ src: "./fonts/fraunces-var.woff2", variable: "--font-display", display: "swap", weight: "100 900" });
 
 export const metadata: Metadata = {
   title: "Project You",
