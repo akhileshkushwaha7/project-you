@@ -3,16 +3,17 @@
 import Link from "next/link";
 import { useStore } from "@/lib/store";
 import { useGoals } from "@/lib/hooks";
-import { goalProgress } from "@/lib/selectors";
+import { goalProgress, isGoalActive } from "@/lib/selectors";
+import { todayISO } from "@/lib/dates";
 import { GOAL_CATEGORIES } from "../goals/goalMeta";
 import { Card, CardTitle, ProgressBar } from "../ui";
 
 export function GoalsSnapshot() {
   const goals = useGoals();
   const logs = useStore((s) => s.habitLogs);
-  const year = new Date().getFullYear();
+  const today = todayISO();
   const list = goals
-    .filter((g) => g.year === year)
+    .filter((g) => isGoalActive(g, today))
     .map((g) => ({ g, p: goalProgress(g, logs) }))
     .filter((x) => x.p.pct < 100)
     .sort((a, b) => b.p.pct - a.p.pct)
@@ -20,7 +21,7 @@ export function GoalsSnapshot() {
 
   return (
     <Card>
-      <CardTitle action={<Link href="/goals" className="text-xs text-ink-400 hover:text-accent">All goals →</Link>} sub={`${year} in progress`}>
+      <CardTitle action={<Link href="/goals" className="text-xs text-ink-400 hover:text-accent">All goals →</Link>} sub="In progress">
         Goals
       </CardTitle>
       <div className="space-y-4">
@@ -39,6 +40,7 @@ export function GoalsSnapshot() {
             </Link>
           );
         })}
+        {list.length === 0 && <p className="text-sm text-ink-400">No goals in progress yet.</p>}
       </div>
     </Card>
   );

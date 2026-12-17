@@ -5,15 +5,16 @@ import { Plus } from "lucide-react";
 import type { GoalCategory } from "@/lib/types";
 import { useStore } from "@/lib/store";
 import { useGoals } from "@/lib/hooks";
-import { goalProgress } from "@/lib/selectors";
+import { goalProgress, isGoalActive } from "@/lib/selectors";
+import { todayISO } from "@/lib/dates";
 import { Button, Card, PageHeader, ProgressBar, Ring } from "@/components/ui";
 import { GoalCard } from "@/components/goals/GoalCard";
 import { GoalEditor } from "@/components/goals/GoalEditor";
 import { GOAL_CATEGORIES, GOAL_ORDER } from "@/components/goals/goalMeta";
 
 export default function GoalsPage() {
-  const year = new Date().getFullYear();
-  const goals = useGoals().filter((g) => g.year === year);
+  const today = todayISO();
+  const goals = useGoals().filter((g) => isGoalActive(g, today));
   const logs = useStore((s) => s.habitLogs);
   const [editor, setEditor] = useState<{ open: boolean; id: string | null; cat?: GoalCategory }>({ open: false, id: null });
 
@@ -24,7 +25,7 @@ export default function GoalsPage() {
   return (
     <div>
       <PageHeader
-        eyebrow={`${year} · Yearly goals`}
+        eyebrow="Yearly goals"
         title="Goals"
         action={
           <Button onClick={() => setEditor({ open: true, id: null })}>
@@ -40,7 +41,7 @@ export default function GoalsPage() {
               <span className="font-display text-xl text-ink-100">{overall}%</span>
             </Ring>
             <div>
-              <div className="text-sm text-ink-300">Year progress</div>
+              <div className="text-sm text-ink-300">Overall progress</div>
               <div className="font-display text-2xl text-ink-100">
                 {completed} of {goals.length} done
               </div>

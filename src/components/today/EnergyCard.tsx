@@ -11,9 +11,10 @@ export function EnergyCard({ date }: { date: ISODate }) {
   const energy = useStore((s) => s.energy);
   const setEnergy = useStore((s) => s.setEnergy);
   const entry = energy[date];
-  const value = entry && !entry.deleted ? entry.value : 60;
-  const color = energyColor(value);
-  const msg = energyMessage(value);
+  const logged = !!entry && !entry.deleted;
+  const value = logged ? entry.value : 0;
+  const color = logged ? energyColor(value) : "#5d6577";
+  const msg = logged ? energyMessage(value) : { title: "Not logged yet", line: "Slide to check in with yourself — how much energy do you have today?" };
 
   const week = Array.from({ length: 7 }, (_, i) => {
     const iso = toISO(subDays(fromISO(date), 6 - i));
@@ -30,7 +31,7 @@ export function EnergyCard({ date }: { date: ISODate }) {
 
         <div className="mt-4 flex items-end justify-between">
           <div className="font-display text-6xl tabular-nums leading-none transition-colors duration-500" style={{ color }}>
-            {value}
+            {logged ? value : "–"}
             <span className="text-2xl text-ink-400">%</span>
           </div>
           <div className="flex h-12 items-end gap-1.5" aria-label="Last 7 days">

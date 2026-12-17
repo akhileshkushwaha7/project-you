@@ -44,6 +44,8 @@ interface State extends Collections {
   markAllDirty: () => void;
   clearDirty: (keys: string[]) => void;
   resetAll: (withSeed: boolean) => void;
+  /** Keep habits, goals, tasks and notes — clear check-ins, streaks, energy and completion. */
+  resetProgress: () => void;
 
   // tasks
   addTask: (t: Partial<Task> & { title: string }) => string;
@@ -153,6 +155,33 @@ export const useStore = create<State>()(
           dirty: {},
           sync: { userId: null, lastPulledAt: null, lastPushedAt: null },
         })),
+
+      resetProgress: () =>
+        set((s) => {
+          const stamp = nowStamp();
+          const dirty = { ...s.dirty };
+          const tomb = <T extends { id: string; deleted?: boolean; updatedAt: string }>(c: CollectionName, rec: Record<string, T>) =>
+            Object.fromEntries(
+              Object.values(rec).map((x) => {
+                if (x.deleted) return [x.id, x];
+                dirty[`${c}:${x.id}`] = true;
+                return [x.id, { ...x, deleted: true, updatedAt: stamp }];
+              })
+            ) as Record<string, T>;
+          const goals = Object.fromEntries(
+            Object.values(s.goals).map((g) => {
+              dirty[`goals:${g.id}`] = true;
+              return [g.id, { ...g, current: 0, subtasks: g.subtasks.map((x) => ({ ...x, done: false })), updatedAt: stamp }];
+            })
+          );
+          const tasks = Object.fromEntries(
+            Object.values(s.tasks).map((t) => {
+              dirty[`tasks:${t.id}`] = true;
+              return [t.id, { ...t, done: false, completedDates: [], updatedAt: stamp }];
+            })
+          );
+          return { habitLogs: tomb("habitLogs", s.habitLogs), energy: tomb("energy", s.energy), goals, tasks, dirty, touched: true };
+        }),
 
       // ── tasks ──────────────────────────────────────────
       addTask: (t) => {
@@ -311,7 +340,9 @@ export const useStore = create<State>()(
     }),
     {
       name: "project-you:v1",
-      version: 1,
+      // v2 = fresh start: the old demo history is replaced by the clean starter plan (see migrateToFreshStart)
+      version: 2,
+      migrate: (persisted, version) => (version < 2 ? migrateToFreshStart(persisted as Persisted) : persisted) as State,
       storage: createJSONStorage(() => localStorage),
       // hydrate explicitly on the client (see hydrateStore) — avoids SSR mismatches
       skipHydration: true,
@@ -332,7 +363,35 @@ export const useStore = create<State>()(
   )
 );
 
-/** Call once on the client: loads localStorage, seeds demo data on first open. */
+type Persisted = Collections & { sync?: SyncMeta; dirty?: Record<string, true> };
+
+/**
+ * One-time move from v1 (demo data with fake history) to a clean start.
+ * Old records become tombstones (so a synced cloud copy is cleared too),
+ * then the zeroed starter plan is added.
+ */
+function migrateToFreshStart(old: Persisted) {
+  const stamp = nowStamp();
+  const dirty: Record<string, true> = {};
+  const fresh = buildSeed();
+  const synced = !!old.sync?.userId; // never signed in → nothing in the cloud to clear
+  const next = {} as Collections;
+  for (const c of COLLECTIONS) {
+    const rec: Record<string, EntityOf<CollectionName>> = {};
+    for (const x of (synced ? Object.values(old[c] ?? {}) : []) as EntityOf<CollectionName>[]) {
+      rec[x.id] = x.deleted ? x : { ...x, deleted: true, updatedAt: stamp };
+      dirty[`${c}:${x.id}`] = true;
+    }
+    for (const x of Object.values(fresh[c]) as EntityOf<CollectionName>[]) {
+      rec[x.id] = x;
+      dirty[`${c}:${x.id}`] = true;
+    }
+    (next as unknown as Record<string, unknown>)[c] = rec;
+  }
+  return { ...next, seeded: true, touched: true, dirty, sync: old.sync ?? { userId: null, lastPulledAt: null, lastPushedAt: null } };
+}
+
+/** Call once on the client: loads localStorage, sets up the starter plan on first open. */
 let hydrating: Promise<void> | null = null;
 export function hydrateStore() {
   if (!hydrating) hydrating = Promise.resolve(useStore.persist.rehydrate());

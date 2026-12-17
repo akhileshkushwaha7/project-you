@@ -105,7 +105,7 @@ async function doSync() {
     const remoteHasData = await hasRemoteData();
     const switchedAccount = store.sync.userId !== null;
     if (remoteHasData && (switchedAccount || !store.touched)) {
-      // cloud is the source of truth; drop local demo / other-account data
+      // cloud is the source of truth; drop the local starter plan / other-account data
       store.resetAll(false);
     } else {
       // brand new account (or local edits to keep) → upload everything we have

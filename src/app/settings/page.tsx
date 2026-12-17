@@ -17,7 +17,7 @@ const SWATCHES = ["#7aa2f7", "#c9a86a", "#bb9af7", "#6fcf97", "#f2c94c", "#eb6f9
 export default function SettingsPage() {
   const { session, signOut } = useAuth();
   const { list: cats } = useCategories();
-  const { addCategory, patch, remove, resetAll, markAllDirty } = useStore.getState();
+  const { addCategory, patch, remove, resetAll, resetProgress, markAllDirty } = useStore.getState();
   const [newCat, setNewCat] = useState("");
   const fileRef = useRef<HTMLInputElement>(null);
 
@@ -146,15 +146,23 @@ export default function SettingsPage() {
               <Upload size={16} /> Import backup
             </Button>
             <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
+            <Button
+              variant="ghost"
+              onClick={() => {
+                if (confirm("Reset all progress to zero? Your habits, goals, tasks and notes stay — streaks, check-ins, energy and completions are cleared.")) resetProgress();
+              }}
+            >
+              <RotateCcw size={16} /> Reset progress
+            </Button>
             {!session && (
               <>
                 <Button
                   variant="ghost"
                   onClick={() => {
-                    if (confirm("Replace everything on this device with fresh demo data?")) resetAll(true);
+                    if (confirm("Replace everything on this device with the starter plan (default habits and goals, all at zero)?")) resetAll(true);
                   }}
                 >
-                  <RotateCcw size={16} /> Load demo data
+                  <RotateCcw size={16} /> Reset to starter plan
                 </Button>
                 <Button
                   variant="danger"

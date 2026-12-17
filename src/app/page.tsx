@@ -32,7 +32,8 @@ export default function TodayPage() {
   const hDone = hList.filter((h) => isHabitDone(logs, h.id, date)).length;
   const taskPct = todays.length ? Math.round((tDone / todays.length) * 100) : 0;
   const habitPct = hList.length ? Math.round((hDone / hList.length) * 100) : 0;
-  const energyVal = energy && !energy.deleted ? energy.value : 60;
+  const energyLogged = !!energy && !energy.deleted;
+  const energyVal = energyLogged ? energy.value : 0;
 
   return (
     <div className="space-y-6">
@@ -49,7 +50,7 @@ export default function TodayPage() {
       <div className="stagger grid grid-cols-3 gap-3">
         <Stat label="Tasks" value={`${tDone}/${todays.length}`} pct={taskPct} color="#c9a86a" />
         <Stat label="Habits" value={`${hDone}/${hList.length}`} pct={habitPct} color="#6fcf97" />
-        <Stat label="Energy" value={`${energyVal}%`} pct={energyVal} color={energyColor(energyVal)} />
+        <Stat label="Energy" value={energyLogged ? `${energyVal}%` : "–"} pct={energyVal} color={energyColor(energyVal)} />
       </div>
 
       {/* ── Dashboard grid ── */}

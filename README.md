@@ -17,13 +17,13 @@ A calm, dark, premium personal life planner. It is mobile-first, opens into a da
 | **Goals** | Yearly goals grouped by Health & Fitness, Travel, Career, Money and Personal. Each has a progress bar, current and target values, deadline, days left, sub-tasks, and linked notes and tasks |
 | **Habits** | Weekly tracker grid (tap to check off any past day), current and best streak, 30-day completion %, a 12-week heatmap, and add / edit / archive / restore |
 | **Notes** | Notes linked to a date, goal or task. Full-text search with highlighting, filters, and pinning |
-| **Settings** | Account and sync, category editor (names and colors), JSON export and import, demo or fresh reset, install instructions |
+| **Settings** | Account and sync, category editor (names and colors), JSON export and import, reset progress / starter plan / start fresh, install instructions |
 
 **Tasks:** add, edit, delete, complete, and reschedule (Today, +1 day, Next week, or any date). Each task has a category, free-text tags (with automatic colors), priority, an optional time (which sets the part of the day automatically), notes, a linked goal, and an "event" flag.
 **Recurring tasks:** daily, weekdays, weekly and monthly. Each occurrence is completed separately. Rescheduling one occurrence moves only that occurrence.
 **Recurring habits:** every day, or specific weekdays (for example, Gym Mon–Fri).
 **Progress updates automatically:**
-- "Habit" goals count your check-ins of the linked habit this year (for example, *Gym 150 times*).
+- "Habit" goals count your check-ins of the linked habit from the goal's start year up to its deadline (for example, *Gym 150 times*).
 - "Sub-task" goals are driven by completed steps.
 - "Number" goals get +1 when you complete a linked one-off task, and you can also step them with − and + buttons.
 
@@ -38,7 +38,12 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:3000. The app seeds demo data on first open: 60 days of habit history, tasks, goals, notes and energy logs. Everything is saved in `localStorage`. To start with an empty planner, go to **Settings → Start fresh**.
+Open http://localhost:3000. On first open the app sets up a **starter plan**: your categories, the default habits (Gym, Stretch, Meditate, Learn & Build, Wake & Sleep, savings, No-spend day, Vitamins, calorie target) and example goals, all at zero, with no streaks, tasks or notes. Everything is saved in `localStorage`.
+
+**Settings** has three resets:
+- **Reset progress** clears streaks, check-ins, energy and completions, and keeps your habits, goals, tasks and notes.
+- **Reset to starter plan** replaces everything with the default plan at zero.
+- **Start fresh** empties the app completely.
 
 ---
 
@@ -60,8 +65,8 @@ Open http://localhost:3000. The app seeds demo data on first open: 60 days of ha
 7. Restart `npm run dev` and sign in from **Settings** or the cloud icon.
 
 **What happens on your first sign-in:**
-- If your cloud account is empty, everything on the device (including the demo data) is uploaded.
-- If the cloud already has data and you haven't edited anything on this device, the cloud data replaces the local demo data. This happens when you sign in on a second device.
+- If your cloud account is empty, everything on the device (including the starter plan) is uploaded.
+- If the cloud already has data and you haven't edited anything on this device, the cloud data replaces the local starter plan. This happens when you sign in on a second device.
 - If you had edited data locally while signed out, the local and cloud data are merged.
 
 ### Optional: seed an account directly in SQL
@@ -69,7 +74,7 @@ Open http://localhost:3000. The app seeds demo data on first open: 60 days of ha
 ```sql
 select public.seed_project_you('<user uuid from Authentication → Users>');
 ```
-**Warning:** this function first deletes all existing data for that user.
+It creates the starter plan at zero. **Warning:** this function first deletes all existing data for that user.
 
 ---
 
@@ -135,7 +140,7 @@ src/
     store.ts              # Zustand store (persisted, dirty-tracking, actions)
     selectors.ts          # streaks, rates, goal progress, energy messages
     dates.ts              # recurrence rules, date helpers
-    seed.ts               # demo data, generated relative to today
+    seed.ts               # starter plan (categories, habits, goals at zero)
     sync.ts               # Supabase push/pull/realtime engine
     supabase.ts           # client (null when not configured → local-only mode)
     ui.ts                 # editor sheet state

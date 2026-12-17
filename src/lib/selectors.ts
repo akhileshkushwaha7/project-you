@@ -68,14 +68,21 @@ export function habitsForDay(habits: Habit[], date: ISODate) {
   return habits.filter((h) => !h.archived && habitScheduledOn(h, date)).sort((a, b) => a.order - b.order);
 }
 
-/** Habit check-ins this year → drives habit-linked goal progress automatically */
-export function habitCountInYear(logs: Record<string, HabitLog>, habitId: string, year: number) {
-  const prefix = String(year);
+/** Habit check-ins inside a goal's window (its start year → its deadline). Drives habit-linked goals automatically. */
+export function habitCountForGoal(logs: Record<string, HabitLog>, goal: Goal) {
+  if (!goal.habitId) return 0;
+  const from = `${goal.year}-01-01`;
+  const to = goal.deadline ?? `${goal.year}-12-31`;
   let n = 0;
   for (const l of Object.values(logs)) {
-    if (l.habitId === habitId && l.done && !l.deleted && l.date.startsWith(prefix)) n++;
+    if (l.habitId === goal.habitId && l.done && !l.deleted && l.date >= from && l.date <= to) n++;
   }
   return n;
+}
+
+/** Goals still in play: deadline (or year end) not before 1 January of this year. */
+export function isGoalActive(goal: Goal, today: ISODate) {
+  return (goal.deadline ?? `${goal.year}-12-31`) >= `${today.slice(0, 4)}-01-01`;
 }
 
 export interface GoalProgress {
@@ -87,7 +94,7 @@ export interface GoalProgress {
 export function goalProgress(goal: Goal, logs: Record<string, HabitLog>): GoalProgress {
   let current = goal.current;
   let target = goal.target || 1;
-  if (goal.mode === "habit" && goal.habitId) current = habitCountInYear(logs, goal.habitId, goal.year);
+  if (goal.mode === "habit" && goal.habitId) current = habitCountForGoal(logs, goal);
   if (goal.mode === "subtasks") {
     current = goal.subtasks.filter((s) => s.done).length;
     target = Math.max(goal.subtasks.length, 1);
