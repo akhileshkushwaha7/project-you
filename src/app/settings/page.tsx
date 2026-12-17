@@ -1,15 +1,15 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
-import { Download, LogIn, LogOut, RefreshCw, RotateCcw, Trash2, Upload, Plus, Smartphone } from "lucide-react";
+import { LogIn, LogOut, RefreshCw, RotateCcw, Trash2, Plus, Smartphone } from "lucide-react";
 import { useStore } from "@/lib/store";
 import { useCategories } from "@/lib/hooks";
 import { syncNow } from "@/lib/sync";
 import { isCloudEnabled } from "@/lib/supabase";
-import { COLLECTIONS } from "@/lib/types";
 import { useAuth } from "@/components/AuthProvider";
 import { SyncBadge } from "@/components/SyncBadge";
+import { FileSyncCard } from "@/components/FileSyncCard";
 import { Button, Card, CardTitle, Input, PageHeader } from "@/components/ui";
 
 const SWATCHES = ["#7aa2f7", "#c9a86a", "#bb9af7", "#6fcf97", "#f2c94c", "#eb6f92", "#56ccf2", "#f2994a"];
@@ -17,42 +17,20 @@ const SWATCHES = ["#7aa2f7", "#c9a86a", "#bb9af7", "#6fcf97", "#f2c94c", "#eb6f9
 export default function SettingsPage() {
   const { session, signOut } = useAuth();
   const { list: cats } = useCategories();
-  const { addCategory, patch, remove, resetAll, resetProgress, markAllDirty } = useStore.getState();
+  const { addCategory, patch, remove, resetAll, resetProgress } = useStore.getState();
   const [newCat, setNewCat] = useState("");
-  const fileRef = useRef<HTMLInputElement>(null);
-
-  const exportData = () => {
-    const s = useStore.getState();
-    const data = Object.fromEntries(COLLECTIONS.map((c) => [c, s[c]]));
-    const blob = new Blob([JSON.stringify({ app: "project-you", version: 1, exportedAt: new Date().toISOString(), data }, null, 2)], { type: "application/json" });
-    const a = document.createElement("a");
-    a.href = URL.createObjectURL(blob);
-    a.download = `project-you-${new Date().toISOString().slice(0, 10)}.json`;
-    a.click();
-  };
-
-  const importData = async (file: File) => {
-    try {
-      const json = JSON.parse(await file.text());
-      if (json.app !== "project-you") throw new Error("Not a Project You backup");
-      for (const c of COLLECTIONS) useStore.getState().mergeRemote(c, Object.values(json.data[c] ?? {}) as never[]);
-      markAllDirty();
-      useStore.setState({ touched: true });
-      alert("Backup imported ✓");
-    } catch (e) {
-      alert(`Import failed: ${(e as Error).message}`);
-    }
-  };
 
   return (
     <div className="max-w-3xl">
       <PageHeader eyebrow="Preferences" title="Settings" />
       <div className="stagger space-y-6">
+        {!session && <FileSyncCard />}
+
         <Card>
-          <CardTitle action={<SyncBadge />}>Account & sync</CardTitle>
+          <CardTitle action={<SyncBadge />}>{isCloudEnabled ? "Account & cloud sync" : "Storage"}</CardTitle>
           {!isCloudEnabled ? (
             <p className="text-sm text-ink-300">
-              Running in <b className="text-ink-100">local-only mode</b>. Everything is saved on this device. Configure Supabase (see README) to enable login and sync across devices.
+              Your data is saved on this device — nothing is stored in the cloud. Use <b className="text-ink-100">Sync between devices</b> below to keep your phone and laptop matched.
             </p>
           ) : session ? (
             <div className="space-y-4">
@@ -137,15 +115,8 @@ export default function SettingsPage() {
         </Card>
 
         <Card>
-          <CardTitle>Your data</CardTitle>
+          <CardTitle sub="Tip: a file you Send is also a full backup — keep one somewhere safe each week">Your data</CardTitle>
           <div className="flex flex-wrap gap-2">
-            <Button variant="subtle" onClick={exportData}>
-              <Download size={16} /> Export backup
-            </Button>
-            <Button variant="subtle" onClick={() => fileRef.current?.click()}>
-              <Upload size={16} /> Import backup
-            </Button>
-            <input ref={fileRef} type="file" accept="application/json" hidden onChange={(e) => e.target.files?.[0] && importData(e.target.files[0])} />
             <Button
               variant="ghost"
               onClick={() => {

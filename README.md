@@ -17,7 +17,7 @@ A calm, dark, premium personal life planner. It is mobile-first, opens into a da
 | **Goals** | Yearly goals grouped by Health & Fitness, Travel, Career, Money and Personal. Each has a progress bar, current and target values, deadline, days left, sub-tasks, and linked notes and tasks |
 | **Habits** | Weekly tracker grid (tap to check off any past day), current and best streak, 30-day completion %, a 12-week heatmap, and add / edit / archive / restore |
 | **Notes** | Notes linked to a date, goal or task. Full-text search with highlighting, filters, and pinning |
-| **Settings** | Account and sync, category editor (names and colors), JSON export and import, reset progress / starter plan / start fresh, install instructions |
+| **Settings** | File sync between devices (no account), optional cloud sync, category editor (names and colors), reset progress / starter plan / start fresh, install instructions |
 
 **Tasks:** add, edit, delete, complete, and reschedule (Today, +1 day, Next week, or any date). Each task has a category, free-text tags (with automatic colors), priority, an optional time (which sets the part of the day automatically), notes, a linked goal, and an "event" flag.
 **Recurring tasks:** daily, weekdays, weekly and monthly. Each occurrence is completed separately. Rescheduling one occurrence moves only that occurrence.
@@ -46,6 +46,18 @@ Open http://localhost:3000. On first open the app sets up a **starter plan**: yo
 - **Start fresh** empties the app completely.
 
 ---
+
+## Sync between devices without an account (file sync)
+
+**Settings → Sync between devices** keeps your phone and laptop matched with no cloud service:
+
+1. On the device with your latest changes, tap **Send**. On a phone this opens the share sheet (AirDrop, Messages, Mail, Drive…); on a laptop it downloads a file.
+2. On the other device, tap **Receive** and pick that file.
+3. If you changed things on both devices, send the other way too.
+
+Receiving **merges** instead of overwriting: for each item (task, habit check-in, goal, note…), the newer edit wins, and deletions carry over. The card shows what changed ("2 new, 1 updated") and when each device last sent and received. Each file you send is also a full backup.
+
+The starter plan uses fixed IDs (`habit-gym`, `goal-gym-150-times`…), so every device creates the *same* starter items and file sync matches them up instead of duplicating them.
 
 ## Enable login + cloud sync (Supabase)
 

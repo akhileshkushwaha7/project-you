@@ -341,8 +341,13 @@ export const useStore = create<State>()(
     {
       name: "project-you:v1",
       // v2 = fresh start: the old demo history is replaced by the clean starter plan (see migrateToFreshStart)
-      version: 2,
-      migrate: (persisted, version) => (version < 2 ? migrateToFreshStart(persisted as Persisted) : persisted) as State,
+      // v3 = starter items get fixed ids so file sync matches them across devices (see adoptStarterIds)
+      version: 3,
+      migrate: (persisted, version) => {
+        if (version < 2) return migrateToFreshStart(persisted as Persisted) as unknown as State;
+        if (version < 3) return adoptStarterIds(persisted as Persisted) as unknown as State;
+        return persisted as State;
+      },
       storage: createJSONStorage(() => localStorage),
       // hydrate explicitly on the client (see hydrateStore) — avoids SSR mismatches
       skipHydration: true,
@@ -389,6 +394,51 @@ function migrateToFreshStart(old: Persisted) {
     (next as unknown as Record<string, unknown>)[c] = rec;
   }
   return { ...next, seeded: true, touched: true, dirty, sync: old.sync ?? { userId: null, lastPulledAt: null, lastPushedAt: null } };
+}
+
+/**
+ * v2 → v3: starter categories/habits/goals were created with random ids on each device.
+ * Give them the fixed starter ids (matched by name) and rewrite every reference,
+ * keeping all check-ins, tasks and notes made since the fresh start.
+ */
+function adoptStarterIds(old: Persisted): Persisted {
+  const fresh = buildSeed();
+  const build = <T extends { id: string; deleted?: boolean }>(oldRec: Record<string, T>, freshRec: Record<string, T>, key: (x: T) => string) => {
+    const map: Record<string, string> = {};
+    const used = new Set<string>();
+    const byKey = new Map(Object.values(freshRec).map((f) => [key(f), f.id]));
+    for (const x of Object.values(oldRec ?? {})) {
+      const target = byKey.get(key(x));
+      // first live match only; never clobber an item that already has the fixed id
+      if (x.deleted || !target || used.has(target) || oldRec[target]) continue;
+      map[x.id] = target;
+      used.add(target);
+    }
+    return map;
+  };
+  const catMap = build(old.categories, fresh.categories, (c) => c.name);
+  const habitMap = build(old.habits, fresh.habits, (h) => h.name);
+  const goalMap = build(old.goals, fresh.goals, (g) => g.title);
+  const re = (m: Record<string, string>, id: string | null) => (id && m[id]) || id;
+  const rekey = <T extends { id: string }>(rec: Record<string, T>, fix: (x: T) => T) =>
+    Object.fromEntries(Object.values(rec ?? {}).map((x) => { const y = fix(x); return [y.id, y]; })) as Record<string, T>;
+
+  const next: Persisted = {
+    ...old,
+    categories: rekey(old.categories, (c) => ({ ...c, id: re(catMap, c.id)! })),
+    habits: rekey(old.habits, (h) => ({ ...h, id: re(habitMap, h.id)!, categoryId: re(catMap, h.categoryId) })),
+    habitLogs: rekey(old.habitLogs, (l) => {
+      const habitId = re(habitMap, l.habitId)!;
+      return { ...l, habitId, id: `${habitId}_${l.date}` };
+    }),
+    goals: rekey(old.goals, (g) => ({ ...g, id: re(goalMap, g.id)!, habitId: re(habitMap, g.habitId) })),
+    tasks: rekey(old.tasks, (t) => ({ ...t, categoryId: re(catMap, t.categoryId), goalId: re(goalMap, t.goalId) })),
+    notes: rekey(old.notes, (n) => ({ ...n, goalId: re(goalMap, n.goalId) })),
+    energy: old.energy ?? {},
+  };
+  const dirty: Record<string, true> = {};
+  for (const c of COLLECTIONS) for (const id of Object.keys(next[c])) dirty[`${c}:${id}`] = true;
+  return { ...next, dirty };
 }
 
 /** Call once on the client: loads localStorage, sets up the starter plan on first open. */

@@ -1,10 +1,15 @@
 import { addDays, addYears } from "date-fns";
 import type { Category, Collections, Goal, Habit } from "./types";
-import { nowStamp, toISO, uid } from "./dates";
+import { nowStamp, toISO } from "./dates";
+
+const slug = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
 
 /**
  * Starter plan used on first open: your categories, habits and goals,
  * all at zero — no history, no streaks, no example tasks or notes.
+ *
+ * IDs are fixed ("habit-gym", "goal-gym-150"…) so every device creates the *same*
+ * starter items — file sync then matches them up instead of duplicating them.
  */
 export function buildSeed(today = new Date()): Collections {
   const stamp = nowStamp();
@@ -13,7 +18,7 @@ export function buildSeed(today = new Date()): Collections {
   const inAYear = toISO(addYears(today, 1));
 
   // ── Categories ────────────────────────────────────────────
-  const cat = (name: string, color: string, order: number): Category => ({ id: uid(), name, color, order, updatedAt: stamp });
+  const cat = (name: string, color: string, order: number): Category => ({ id: `cat-${slug(name)}`, name, color, order, updatedAt: stamp });
   const work = cat("Work", "#7aa2f7", 0);
   const life = cat("Life", "#c9a86a", 1);
   const content = cat("Content", "#bb9af7", 2);
@@ -23,8 +28,8 @@ export function buildSeed(today = new Date()): Collections {
 
   // ── Habits ────────────────────────────────────────────────
   let order = 0;
-  const habit = (name: string, icon: string, color: string, days: number[], categoryId: string): Habit => ({
-    id: uid(),
+  const habit = (key: string, name: string, icon: string, color: string, days: number[], categoryId: string): Habit => ({
+    id: `habit-${key}`,
     name,
     icon,
     color,
@@ -34,20 +39,20 @@ export function buildSeed(today = new Date()): Collections {
     categoryId,
     updatedAt: stamp,
   });
-  const gym = habit("Gym", "🏋️", "#6fcf97", [1, 2, 3, 4, 5], health.id);
-  const stretch = habit("Stretch", "🧘", "#56ccf2", [], health.id);
-  const meditate = habit("Meditate", "🌙", "#bb9af7", [], life.id);
-  const learn = habit("Learn & Build", "🛠️", "#7aa2f7", [1, 2, 3, 4, 5], work.id);
-  const wake = habit("Wake 7am · Sleep by 12", "⏰", "#c9a86a", [], health.id);
-  const save = habit("Move money to savings", "💰", "#f2c94c", [1], money.id);
-  const nospend = habit("No-spend day", "🚫", "#eb5757", [], money.id);
-  const vitamins = habit("Vitamins", "💊", "#f2994a", [], health.id);
-  const calories = habit("Hit calorie target", "🥗", "#27ae60", [], health.id);
+  const gym = habit("gym", "Gym", "🏋️", "#6fcf97", [1, 2, 3, 4, 5], health.id);
+  const stretch = habit("stretch", "Stretch", "🧘", "#56ccf2", [], health.id);
+  const meditate = habit("meditate", "Meditate", "🌙", "#bb9af7", [], life.id);
+  const learn = habit("learn", "Learn & Build", "🛠️", "#7aa2f7", [1, 2, 3, 4, 5], work.id);
+  const wake = habit("wake-sleep", "Wake 7am · Sleep by 12", "⏰", "#c9a86a", [], health.id);
+  const save = habit("savings", "Move money to savings", "💰", "#f2c94c", [1], money.id);
+  const nospend = habit("no-spend", "No-spend day", "🚫", "#eb5757", [], money.id);
+  const vitamins = habit("vitamins", "Vitamins", "💊", "#f2994a", [], health.id);
+  const calories = habit("calories", "Hit calorie target", "🥗", "#27ae60", [], health.id);
   const habits = [gym, stretch, meditate, learn, wake, save, nospend, vitamins, calories];
 
   // ── Goals (12-month window starting today) ─────────────────
   const goal = (p: Partial<Goal> & { title: string; category: Goal["category"] }): Goal => ({
-    id: uid(),
+    id: `goal-${slug(p.title)}`,
     year,
     mode: "manual",
     current: 0,
@@ -60,7 +65,7 @@ export function buildSeed(today = new Date()): Collections {
     updatedAt: stamp,
     ...p,
   });
-  const st = (title: string) => ({ id: uid(), title, done: false });
+  const st = (title: string) => ({ id: `step-${slug(title)}`, title, done: false });
 
   const goals = [
     goal({ title: "Gym 150 times", category: "health", mode: "habit", habitId: gym.id, target: 150, unit: "sessions", icon: "🏋️" }),
